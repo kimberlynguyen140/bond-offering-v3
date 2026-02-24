@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Municipal Bond OS — Construction Workflow Map</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@700;800&display=swap');
+
+  :root {
+    --bg-primary: #141210;
+    --bg-secondary: #191715;
+    --bg-card: #1e1b18;
+    --bg-card-hover: #282420;
+    --border: #332f29;
+    --border-hover: #4a4439;
+    --text-primary: #e8e2d8;
+    --text-secondary: #b0a898;
+    --text-muted: #7a7264;
+    --accent-blue: #8a7d6a;
+    --cap-autonomous: #4da36c;
+    --cap-hybrid: #c6964f;
+    --cap-human: #b56565;
+    --gate-gray: #8a959f;
+    --struct-gray: #566573;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ──────────────────────────────────────────────── */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 40px 48px 32px;
+    background: linear-gradient(180deg, #110f0d 0%, var(--bg-primary) 100%);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 32px;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #e8e2d8 0%, #8a7d6a 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .header .subtitle {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+  }
+  .header-badge {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+  }
+
+  /* ── CAPABILITY BAR ──────────────────────────────────────── */
+  .capability-bar {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  .capability-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .capability-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-secondary);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 8px;
+  }
+  .capability-subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .capability-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .capability-metric {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .capability-metric .metric-percent {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  .capability-metric .metric-count {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+  .capability-metric .metric-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+  .capability-metric .metric-note {
+    margin-top: 3px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.35;
+  }
+  .capability-metric.autonomous .metric-percent { color: var(--cap-autonomous); }
+  .capability-metric.hybrid .metric-percent { color: var(--cap-hybrid); }
+  .capability-metric.human .metric-percent { color: var(--cap-human); }
+  .capability-metric.gates .metric-percent { color: var(--gate-gray); }
+
+  /* ── LEGEND BAR ──────────────────────────────────────────── */
+  .legend-bar {
+    display: flex;
+    gap: 16px;
+    padding: 16px 48px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .legend-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-muted);
+    margin-right: 8px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+  .legend-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+  /* ── LAYOUT ──────────────────────────────────────────────── */
+  .layout { display: flex; min-height: calc(100vh - 200px); }
+
+  /* ── SIDEBAR ─────────────────────────────────────────────── */
+  .sidebar {
+    width: 300px;
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    flex-shrink: 0;
+    overflow-y: auto;
+    position: sticky;
+    top: 0;
+    height: calc(100vh - 160px);
+  }
+  .sidebar-group-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    padding: 16px 24px 8px;
+    font-weight: 700;
+  }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 24px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-size: 12px;
+    color: var(--text-secondary);
+    border-left: 2px solid transparent;
+  }
+  .sidebar-item:hover {
+    background: var(--bg-card);
+    color: var(--text-primary);
+  }
+  .sidebar-item.active {
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-left-color: var(--accent-blue);
+  }
+  .sidebar-item .section-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    min-width: 32px;
+  }
+  .sidebar-item .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .status-dot.autonomous { background: var(--cap-autonomous); }
+  .status-dot.hybrid { background: var(--cap-hybrid); }
+  .status-dot.human { background: var(--cap-human); }
+
+  /* ── MAIN ────────────────────────────────────────────────── */
+  .main {
+    flex: 1;
+    padding: 32px 48px;
+    overflow-y: auto;
+  }
+
+  /* ── SECTION CARDS ───────────────────────────────────────── */
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 16px;
+    overflow: hidden;
+    transition: border-color 0.2s ease;
+  }
+  .section-card:hover { border-color: var(--border-hover); }
+  .section-header {
+    display: flex;
+    align-items: center;
+    padding: 18px 24px;
+    cursor: pointer;
+    user-select: none;
+    gap: 16px;
+    transition: background 0.15s ease;
+  }
+  .section-header:hover { background: var(--bg-card-hover); }
+  .section-header .chevron {
+    width: 20px; height: 20px;
+    transition: transform 0.25s ease;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .section-card.open .chevron { transform: rotate(90deg); }
+  .section-header .section-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg-primary);
+    padding: 3px 8px;
+    border-radius: 4px;
+    min-width: 40px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .section-header .section-title {
+    font-weight: 700;
+    font-size: 14px;
+    flex: 1;
+  }
+  .section-header .section-meta {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    flex-shrink: 0;
+  }
+  .meta-tag {
+    background: var(--bg-primary);
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .section-body {
+    display: none;
+    padding: 0 24px 24px;
+    border-top: 1px solid var(--border);
+  }
+  .section-card.open .section-body { display: block; }
+  .section-description {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 16px 0;
+    line-height: 1.7;
+  }
+
+  /* ── DIAGRAM ─────────────────────────────────────────────── */
+  .diagram-mode-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+  }
+  .diagram-mode-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1.1px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .diagram-mode-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s ease;
+  }
+  .diagram-mode-btn:hover {
+    border-color: var(--border-hover);
+    color: var(--text-primary);
+  }
+  .diagram-mode-btn.active {
+    border-color: var(--accent-blue);
+    color: var(--accent-blue);
+  }
+
+  .mermaid-wrapper {
+    margin: 16px 0;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    overflow-x: auto;
+  }
+  .mermaid-wrapper .mermaid {
+    display: flex;
+    justify-content: center;
+  }
+  .mermaid-wrapper svg { height: auto; }
+
+  body[data-diagram-mode="fit"] .mermaid-wrapper .mermaid { justify-content: center; }
+  body[data-diagram-mode="fit"] .mermaid-wrapper svg { width: 100%; max-width: 100%; height: auto; }
+
+  body[data-diagram-mode="readable"] .mermaid-wrapper .mermaid { justify-content: flex-start; min-width: max-content; }
+  body[data-diagram-mode="readable"] .mermaid-wrapper { max-height: 72vh; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable both-edges; }
+  body[data-diagram-mode="readable"] .mermaid-wrapper svg { width: auto; max-width: none; height: auto; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+  @media (max-width: 1024px) {
+    .sidebar { display: none; }
+    .header { padding: 24px; }
+    .main { padding: 24px; }
+    .capability-bar { grid-template-columns: 1fr; gap: 12px; }
+    .capability-metrics { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media print {
+    .sidebar, .diagram-mode-toolbar { display: none !important; }
+    .layout { display: block; min-height: auto; }
+    .main { padding: 0; overflow: visible; }
+    .section-body { display: block !important; }
+    .section-card { break-inside: avoid-page; page-break-inside: avoid; }
+    .mermaid-wrapper { overflow: visible; border-color: #aaa; background: #fff; padding: 10px; }
+    .mermaid-wrapper svg { width: auto !important; max-width: none !important; height: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>Municipal Bond OS Workflow Map</h1>
+      <div class="subtitle">End-to-End Construction Workflow — Decision Trees, Parallel Tracks, and Process Gates</div>
+    </div>
+    <div class="header-badge">Project Berthday &nbsp;|&nbsp; v6 &nbsp;|&nbsp; Feb 2026</div>
+  </div>
+  <div class="capability-bar">
+    <div class="capability-card">
+      <div class="capability-title">LLM Capability Key</div>
+      <div class="capability-subtitle">Section-level classifications based on node-type analysis and B1-P1/P2 test validation. Percentages reflect preliminary heuristic scoring and may shift as prompt-level testing matures.</div>
+    </div>
+    <div class="capability-metrics">
+      <div class="capability-metric autonomous">
+        <div class="metric-percent" id="cap-autonomous-percent">23.5%</div>
+        <div class="metric-count" id="cap-autonomous-count">16 of 68 steps</div>
+        <div class="metric-label">Autonomous</div>
+        <div class="metric-note">Grok can execute this step today without human intervention.</div>
+      </div>
+      <div class="capability-metric hybrid">
+        <div class="metric-percent" id="cap-hybrid-percent">55.9%</div>
+        <div class="metric-count" id="cap-hybrid-count">38 of 68 steps</div>
+        <div class="metric-label">Hybrid</div>
+        <div class="metric-note">Grok can complete with human assistance for access or gated systems.</div>
+      </div>
+      <div class="capability-metric human">
+        <div class="metric-percent" id="cap-human-percent">20.6%</div>
+        <div class="metric-count" id="cap-human-count">14 of 68 steps</div>
+        <div class="metric-label">Human Required</div>
+        <div class="metric-note">Step requires human agency and cannot be delegated end to end.</div>
+      </div>
+      <div class="capability-metric gates">
+        <div class="metric-percent">10</div>
+        <div class="metric-count">&nbsp;</div>
+        <div class="metric-label">Decision Gates</div>
+        <div class="metric-note">Reconciliation checkpoints requiring pass / fail verification.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="legend-bar">
+  <span class="legend-title">Capability</span>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--cap-autonomous)"></div>Autonomous</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--cap-hybrid)"></div>Hybrid</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--cap-human)"></div>Human Required</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--gate-gray)"></div>Decision Gate</div>
+  <div class="legend-sep"></div>
+  <span class="legend-title">Workflow</span>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--struct-gray)"></div>Fork / Converge</div>
+</div>
+
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-group-label">Deal Setup</div>
+    <div class="sidebar-item" data-target="sec-p1"><span class="section-num">P1</span> Deal Initiation and Setup<span class="status-dot hybrid"></span></div>
+
+    <div class="sidebar-group-label">Parallel Drafting Tracks</div>
+    <div class="sidebar-item" data-target="sec-t1"><span class="section-num">T1</span> Front Matter and Core Bond Terms<span class="status-dot autonomous"></span></div>
+    <div class="sidebar-item" data-target="sec-t2"><span class="section-num">T2</span> Issuer and Enterprise Narrative<span class="status-dot hybrid"></span></div>
+    <div class="sidebar-item" data-target="sec-t3"><span class="section-num">T3</span> Financial Tables and Debt Service<span class="status-dot autonomous"></span></div>
+    <div class="sidebar-item" data-target="sec-t4"><span class="section-num">T4</span> Legal, Risk Factors and Appendices<span class="status-dot hybrid"></span></div>
+
+    <div class="sidebar-group-label">Post-Drafting</div>
+    <div class="sidebar-item" data-target="sec-p8"><span class="section-num">P8</span> Defined Terms and Glossary Lock<span class="status-dot autonomous"></span></div>
+    <div class="sidebar-item" data-target="sec-p9"><span class="section-num">P9</span> Cross-Check and QC<span class="status-dot autonomous"></span></div>
+    <div class="sidebar-item" data-target="sec-p10"><span class="section-num">P10</span> Approval and Finalization<span class="status-dot human"></span></div>
+  </nav>
+
+  <main class="main">
+    <div class="diagram-mode-toolbar">
+      <span class="diagram-mode-label">Diagram mode</span>
+      <button type="button" class="diagram-mode-btn" data-diagram-mode-btn="fit" aria-pressed="true">Fit to Drawer</button>
+      <button type="button" class="diagram-mode-btn" data-diagram-mode-btn="readable" aria-pressed="false">Readable (Scroll)</button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         PHASE 1: DEAL INITIATION AND SETUP
+         10 steps + 2 gates  ·  3 auto, 4 hybrid, 3 human
+         ═══════════════════════════════════════════════════════════ -->
+    <div class="section-card" id="sec-p1">
+      <div class="section-header" onclick="toggleSection(this)">
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path d="M7.293 4.293a1 1 0 011.414 0L14.414 10l-5.707 5.707a1 1 0 01-1.414-1.414L11.586 10 7.293 5.707a1 1 0 010-1.414z"/></svg>
+        <span class="section-id">P1</span>
+        <span class="section-title">Deal Initiation and Setup</span>
+        <div class="section-meta">
+          <span class="meta-tag">10 steps</span>
+          <span class="meta-tag">2 gates</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="section-description">Project kickoff through VDR audit and DBC reconciliation. Establishes the Transaction Overview as the source-of-truth document, confirms bond structure against prior issuance, and validates all critical inputs before launching parallel drafting tracks.</p>
+        <div class="mermaid-wrapper"><div class="mermaid">
+flowchart TD
+    A1["Deal Team Lead: Initiate <br/> Municipal Revenue Bond <br/> OS Update Project"]:::human
+
+    A1 --> A2["Finance Specialist: Pull <br/> Prior OS Filing as <br/> Base Template"]:::auto
+    A1 --> A3["Finance Specialist: Pull <br/> Updated Financial Model"]:::auto
+
+    A2 --> A3b
+    A3 --> A3b
+
+    A3b["Deal Team Lead: Establish <br/> TRANSACTION OVERVIEW <br/> (Source of Truth) <br/> - Par Amount and Series <br/> - Key Dates <br/> - Working Group <br/> - Sources and Uses <br/> - Rate Covenant <br/> - Outstanding Parity Debt <br/> - Indicative Timeline"]:::human
+
+    A3b --> A4["Deal Team Lead: Confirm <br/> Bond Structure and Key Terms <br/> against Transaction Overview"]:::hybrid
+    A4 --> A5{"Do new deal terms <br/> differ materially <br/> from prior issuance?"}:::gate
+
+    A5 -- "Yes" --> A6["Flag structural changes <br/> for Legal and Underwriter <br/> review before proceeding"]:::hybrid
+    A6 --> A7
+    A5 -- "No" --> A7
+
+    A7["Finance Specialist: Create <br/> OS Section Tracker / Checklist <br/> mapping all ~100+ pages"]:::hybrid
+
+    A7 --> A8["Finance Specialist: Audit VDR <br/> - Inventory all files <br/> - Cross-ref deliverables <br/> - Identify gaps"]:::hybrid
+
+    A8 --> A9{"All critical inputs <br/> available in VDR? <br/> (DBC, Model, Prior OS, <br/> Audited FS, Legal)"}:::gate
+
+    A9 -- "No" --> A10["Flag and obtain missing: <br/> - DBC Report from Underwriter <br/> - Missing VDR docs <br/> - Assign owners / deadlines"]:::human
+    A10 --> A9
+
+    A9 -- "Yes" --> A11["Finance Specialist: Confirm <br/> DBC / Pricing Wire received <br/> and reconciled to Model"]:::hybrid
+
+    A11 --> FORK[" Launch Parallel <br/> Drafting Tracks"]:::struct
+
+    classDef auto fill:#4da36c,stroke:#3a7d52,color:#fff,stroke-width:2px
+    classDef hybrid fill:#c6964f,stroke:#9b7640,color:#fff,stroke-width:2px
+    classDef human fill:#b56565,stroke:#8f4f4f,color:#fff,stroke-width:2px
+    classDef gate fill:#8a959f,stroke:#6f7b8c,color:#fff,stroke-width:2px
+    classDef struct fill:#566573,stroke:#2C3E50,color:#fff,stroke-width:2px
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         TRACK 1: FRONT MATTER AND CORE BOND TERMS
+         14 steps + 2 gates  ·  9 auto, 5 hybrid
+         ═══════════════════════════════════════════════════════════ -->
+    <div class="section-card" id="sec-t1">
+      <div class="section-header" onclick="toggleSection(this)">
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path d="M7.293 4.293a1 1 0 011.414 0L14.414 10l-5.707 5.707a1 1 0 01-1.414-1.414L11.586 10 7.293 5.707a1 1 0 010-1.414z"/></svg>
+        <span class="section-id">T1</span>
+        <span class="section-title">Front Matter and Core Bond Terms</span>
+        <div class="section-meta">
+          <span class="meta-tag">14 steps</span>
+          <span class="meta-tag">2 gates</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="section-description">DBC / pricing-wire dependent sections. Cover page, maturity schedules, disclaimer, organization of people, bond insurance, introduction, description of bonds, sources and uses, and security provisions. Two reconciliation gates verify maturity-to-model tie-out and sources-and-uses balance.</p>
+        <div class="mermaid-wrapper"><div class="mermaid">
+flowchart TD
+    B1["Update S1.1 COVER PAGE <br/> - Issue Type (Revenue, GO) <br/> - Legal Language (S147a) <br/> - Rating, Dollar Amount <br/> - Interest Rate(s) <br/> - Insurance, Dated Date"]:::hybrid
+
+    B1 --> B2["Update S1.2 MATURITY SCHEDULES <br/> - Maturities / Principal <br/> - Interest Rates <br/> - Yields and Prices <br/> - CUSIP Numbers <br/> - Term Bond Structure"]:::auto
+
+    B2 --> B3["Verify Series Splits <br/> (AMT vs Tax-Exempt) <br/> Match Model"]:::hybrid
+
+    B3 --> B4{"Maturity schedule <br/> totals tie to <br/> model par amount?"}:::gate
+
+    B4 -- "No" --> B5["Reconcile discrepancies <br/> between model and schedule"]:::hybrid
+    B5 --> B3
+    B4 -- "Yes" --> B6
+
+    B6["Update S1.3 DISCLAIMER PAGE <br/> - General disclaimer re: <br/> accuracy of information"]:::auto
+
+    B6 --> B7["Update S1.4 ORGANIZATION <br/> OF PEOPLE <br/> - Governing body <br/> - Bond Counsel <br/> - Municipal Advisor <br/> - Underwriter(s)"]:::hybrid
+
+    B7 --> B8["Update S1.5 TABLE OF CONTENTS <br/> (Placeholder  -  finalize <br/> page numbers in Phase 10)"]:::auto
+
+    B8 --> B9["Update Bond Insurance Details <br/> (Insured Bonds, Insurer, Rating)"]:::hybrid
+
+    B9 --> C1["Update S2.1 INTRODUCTION <br/> - Bond type, Fiscal Year <br/> - Key Definitions <br/> - Authority of Issuance <br/> - Purpose of Bonds <br/> - Subordinate Liens"]:::hybrid
+
+    C1 --> C2["Update S2.2 DESCRIPTION <br/> OF THE BONDS <br/> - Terms, Denominations <br/> - Redemption Provisions <br/> - Book-Entry System"]:::hybrid
+
+    C2 --> C3["Update SOURCES AND USES <br/> OF FUNDS Table from Model"]:::auto
+
+    C3 --> C4{"Sources and Uses <br/> balance to zero?"}:::gate
+
+    C4 -- "No" --> C5["Fix rounding or <br/> component mismatches"]:::hybrid
+    C5 --> C3
+    C4 -- "Yes" --> C6
+
+    C6["Update SECURITY FOR <br/> THE BONDS <br/> - Revenue Pledge <br/> - Rate Covenant <br/> - Additional Bonds Test <br/> - Reserve Fund <br/> - Flow of Funds"]:::hybrid
+
+    C6 --> C7["Cross-check covenant ratios <br/> and reserve requirements <br/> against Bond Resolution / <br/> Trust Indenture"]:::hybrid
+
+    classDef auto fill:#4da36c,stroke:#3a7d52,color:#fff,stroke-width:2px
+    classDef hybrid fill:#c6964f,stroke:#9b7640,color:#fff,stroke-width:2px
+    classDef human fill:#b56565,stroke:#8f4f4f,color:#fff,stroke-width:2px
+    classDef gate fill:#8a959f,stroke:#6f7b8c,color:#fff,stroke-width:2px
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         TRACK 2: ISSUER AND ENTERPRISE NARRATIVE
+         7 steps, 0 gates  ·  2 auto, 5 hybrid
+         ═══════════════════════════════════════════════════════════ -->
+    <div class="section-card" id="sec-t2">
+      <div class="section-header" onclick="toggleSection(this)">
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path d="M7.293 4.293a1 1 0 011.414 0L14.414 10l-5.707 5.707a1 1 0 01-1.414-1.414L11.586 10 7.293 5.707a1 1 0 010-1.414z"/></svg>
+        <span class="section-id">T2</span>
+        <span class="section-title">Issuer and Enterprise Narrative</span>
+        <div class="section-meta">
+          <span class="meta-tag">7 steps</span>
+          <span class="meta-tag">0 gates</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="section-description">VDR / prior-OS dependent sections that are not model-dependent. Bond insurance, issuer description, enterprise overview, historical operating metrics, capital improvement program, and financial information including rate schedules and customer concentration.</p>
+        <div class="mermaid-wrapper"><div class="mermaid">
+flowchart TD
+    D1["Update BOND INSURANCE <br/> - Insurer Profile <br/> - Policy Terms <br/> - Specimen in Appendix"]:::hybrid
+
+    D1 --> D2["Update ISSUER DESCRIPTION <br/> - Government Structure <br/> - Administration <br/> - Governing Body <br/> - Demographics"]:::hybrid
+
+    D2 --> D3["Update ENTERPRISE / <br/> PROJECT OVERVIEW <br/> - History, Operations <br/> - Governance <br/> - Key Personnel (TABLE 1)"]:::hybrid
+
+    D3 --> D4["Update TABLE 2 <br/> Historical Operating Metrics <br/> (Volume, Throughput, Usage)"]:::hybrid
+
+    D4 --> D5["Update TABLE 3 <br/> Additional Operational <br/> Statistics"]:::hybrid
+
+    D5 --> E1["Update CAPITAL IMPROVEMENT <br/> PROGRAM <br/> - Project Description <br/> - Status, Cost Estimates <br/> - Funding Sources"]:::hybrid
+
+    E1 --> E2["Update FINANCIAL INFORMATION <br/> - Rate / Tariff Schedules <br/> - Top Customers <br/> - Concentration"]:::hybrid
+
+    classDef auto fill:#4da36c,stroke:#3a7d52,color:#fff,stroke-width:2px
+    classDef hybrid fill:#c6964f,stroke:#9b7640,color:#fff,stroke-width:2px
+    classDef human fill:#b56565,stroke:#8f4f4f,color:#fff,stroke-width:2px
+    classDef gate fill:#8a959f,stroke:#6f7b8c,color:#fff,stroke-width:2px
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         TRACK 3: FINANCIAL TABLES AND DEBT SERVICE
+         6 steps + 2 gates  ·  3 auto, 2 hybrid, 1 human
+         ═══════════════════════════════════════════════════════════ -->
+    <div class="section-card" id="sec-t3">
+      <div class="section-header" onclick="toggleSection(this)">
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path d="M7.293 4.293a1 1 0 011.414 0L14.414 10l-5.707 5.707a1 1 0 01-1.414-1.414L11.586 10 7.293 5.707a1 1 0 010-1.414z"/></svg>
+        <span class="section-id">T3</span>
+        <span class="section-title">Financial Tables and Debt Service</span>
+        <div class="section-meta">
+          <span class="meta-tag">6 steps</span>
+          <span class="meta-tag">2 gates</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="section-description">Model-dependent quantitative sections. Historical financials from audited statements, budget vs. actual comparisons, forecast tables with DSCR verification against rate covenant, and full debt service schedule reconciliation across all outstanding parity debt plus new issuance.</p>
+        <div class="mermaid-wrapper"><div class="mermaid">
+flowchart TD
+    E3["Update HISTORICAL FINANCIALS <br/> Statement of Revenues, <br/> Expenses and Changes in <br/> Net Position (from Audited FS)"]:::auto
+
+    E3 --> E4["Update BUDGET vs ACTUAL <br/> COMPARISON TABLE <br/> (Unaudited)"]:::hybrid
+
+    E4 --> E5["Update FORECAST TABLE <br/> - Projected Revenues <br/> - Expenses <br/> - Debt Service Coverage <br/> - Fund Balances"]:::hybrid
+
+    E5 --> E6{"Forecast DSCR meets <br/> rate covenant <br/> (>=1.25x or per <br/> Bond Resolution)?"}:::gate
+
+    E6 -- "No" --> E7["Flag DSCR shortfall  - <br/> revise revenue / expense <br/> assumptions in model"]:::human
+    E7 --> E5
+
+    E6 -- "Yes" --> F1["Update DEBT SERVICE <br/> SCHEDULE <br/> (All Outstanding Parity <br/> Debt + New Issuance)"]:::auto
+
+    F1 --> F2{"Debt service schedule <br/> matches model <br/> amortization?"}:::gate
+
+    F2 -- "No" --> F3["Reconcile debt service <br/> against model outputs"]:::hybrid
+    F3 --> F1
+
+    F2 -- "Yes" --> T3_DONE["Track 3 Complete"]:::struct
+
+    classDef auto fill:#4da36c,stroke:#3a7d52,color:#fff,stroke-width:2px
+    classDef hybrid fill:#c6964f,stroke:#9b7640,color:#fff,stroke-width:2px
+    classDef human fill:#b56565,stroke:#8f4f4f,color:#fff,stroke-width:2px
+    classDef gate fill:#8a959f,stroke:#6f7b8c,color:#fff,stroke-width:2px
+    classDef struct fill:#566573,stroke:#2C3E50,color:#fff,stroke-width:2px
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         TRACK 4: LEGAL, RISK FACTORS AND APPENDICES
+         14 steps, 0 gates  ·  5 auto, 5 hybrid, 4 human
+         ═══════════════════════════════════════════════════════════ -->
+    <div class="section-card" id="sec-t4">
+      <div class="section-header" onclick="toggleSection(this)">
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path d="M7.293 4.293a1 1 0 011.414 0L14.414 10l-5.707 5.707a1 1 0 01-1.414-1.414L11.586 10 7.293 5.707a1 1 0 010-1.414z"/></svg>
+        <span class="section-id">T4</span>
+        <span class="section-title">Legal, Risk Factors and Appendices</span>
+        <div class="section-meta">
+          <span class="meta-tag">14 steps</span>
+          <span class="meta-tag">0 gates</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="section-description">Legal-counsel dependent sections largely independent of the financial model. Litigation, investment considerations, continuing disclosure, legal matters, tax matters, ratings, sale details, municipal advisor, execution page, and all five appendices (Audited FS, General Info, Bond Counsel Opinions, Book-Entry System, Insurance Policy).</p>
+        <div class="mermaid-wrapper"><div class="mermaid">
+flowchart TD
+    F4["Update LITIGATION <br/> AND CLAIMS <br/> (Confirm with Legal Counsel)"]:::human
+
+    F4 --> F5["Update CERTAIN INVESTMENT <br/> CONSIDERATIONS <br/> - Construction Risk <br/> - Revenue Risk <br/> - Regulatory Risk <br/> - Environmental Risk <br/> - Market Risk"]:::hybrid
+
+    F5 --> F6["Update CONTINUING <br/> DISCLOSURE UNDERTAKING"]:::hybrid
+
+    F6 --> G1["Update LEGAL MATTERS <br/> (Bond Counsel, <br/> Disclosure Counsel)"]:::hybrid
+
+    G1 --> G2["Update TAX MATTERS <br/> - AMT vs Tax-Exempt <br/> - Federal / State <br/> Tax Opinions"]:::human
+
+    G2 --> G3["Update RATINGS <br/> - Underlying Rating <br/> - Insured Rating"]:::human
+
+    G3 --> G4["Update COMPETITIVE SALE / <br/> NEGOTIATED SALE Details"]:::hybrid
+
+    G4 --> G5["Update MUNICIPAL <br/> ADVISOR Section"]:::hybrid
+
+    G5 --> G6["Update EXECUTION OF <br/> OFFICIAL STATEMENT <br/> and Signature Block"]:::human
+
+    G6 --> H1["APPENDIX A <br/> Audited Financial Statements <br/> (Most Recent FY)"]:::auto
+
+    H1 --> H2["APPENDIX B <br/> General and Economic <br/> Information"]:::hybrid
+
+    H2 --> H3["APPENDIX C <br/> Form of Bond Counsel <br/> Opinions"]:::hybrid
+
+    H3 --> H4["APPENDIX D <br/> Book-Entry Only <br/> System Description"]:::auto
+
+    H4 --> H5["APPENDIX E <br/> Specimen Municipal Bond <br/> Insurance Policy"]:::auto
+
+    classDef auto fill:#4da36c,stroke:#3a7d52,color:#fff,stroke-width:2px
+    classDef hybrid fill:#c6964f,stroke:#9b7640,color:#fff,stroke-width:2px
+    classDef human fill:#b56565,stroke:#8f4f4f,color:#fff,stroke-width:2px
+    classDef gate fill:#8a959f,stroke:#6f7b8c,color:#fff,stroke-width:2px
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         PHASE 8: DEFINED TERMS AND GLOSSARY LOCK
+         4 steps + 1 gate  ·  3 auto, 1 human
+         ═══════════════════════════════════════════════════════════ -->
+    <div class="section-card" id="sec-p8">
+      <div class="section-header" onclick="toggleSection(this)">
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path d="M7.293 4.293a1 1 0 011.414 0L14.414 10l-5.707 5.707a1 1 0 01-1.414-1.414L11.586 10 7.293 5.707a1 1 0 010-1.414z"/></svg>
+        <span class="section-id">P8</span>
+        <span class="section-title">Defined Terms and Glossary Lock</span>
+        <div class="section-meta">
+          <span class="meta-tag">4 steps</span>
+          <span class="meta-tag">1 gate</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="section-description">Post-convergence glossary management modeled after SPAC defined-terms workflow. Compiles master term list from Bond Resolution, Trust Indenture, OS Introduction, and Continuing Disclosure Undertaking, then cross-checks every defined term for consistent usage before locking.</p>
+        <div class="mermaid-wrapper"><div class="mermaid">
+flowchart TD
+    CONVERGE[" All 4 Tracks Complete <br/> Merge into single <br/> draft document"]:::struct
+
+    CONVERGE --> DT1["Compile master list of <br/> all defined terms <br/> - Bond Resolution <br/> - Trust Indenture <br/> - OS Introduction <br/> - Continuing Disclosure"]:::hybrid
+
+    DT1 --> DT2["Cross-check each defined <br/> term for consistent usage <br/> across all OS sections"]:::hybrid
+
+    DT2 --> DT3{"Every defined term <br/> used consistently <br/> and matches Bond <br/> Resolution language?"}:::gate
+
+    DT3 -- "No" --> DT4["Flag and correct: <br/> - Used but not defined <br/> - Defined but never referenced <br/> - Differs from Bond Resolution"]:::auto
+    DT4 --> DT2
+
+    DT3 -- "Yes" --> DT5["Lock defined terms list <br/> No further edits without <br/> Deal Team Lead approval"]:::human
+
+    classDef auto fill:#4da36c,stroke:#3a7d52,color:#fff,stroke-width:2px
+    classDef hybrid fill:#c6964f,stroke:#9b7640,color:#fff,stroke-width:2px
+    classDef human fill:#b56565,stroke:#8f4f4f,color:#fff,stroke-width:2px
+    classDef gate fill:#8a959f,stroke:#6f7b8c,color:#fff,stroke-width:2px
+    classDef struct fill:#566573,stroke:#2C3E50,color:#fff,stroke-width:2px
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         PHASE 9: CROSS-CHECK AND QC
+         6 steps + 2 gates  ·  4 auto, 1 hybrid, 1 human
+         ═══════════════════════════════════════════════════════════ -->
+    <div class="section-card" id="sec-p9">
+      <div class="section-header" onclick="toggleSection(this)">
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path d="M7.293 4.293a1 1 0 011.414 0L14.414 10l-5.707 5.707a1 1 0 01-1.414-1.414L11.586 10 7.293 5.707a1 1 0 010-1.414z"/></svg>
+        <span class="section-id">P9</span>
+        <span class="section-title">Cross-Check and QC</span>
+        <div class="section-meta">
+          <span class="meta-tag">6 steps</span>
+          <span class="meta-tag">2 gates</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="section-description">Full cross-reference check for numerical consistency across narrative, tables, and footnotes. Includes footnote verification, prior-vs-new OS side-by-side redline comparison, and independent QC review of the complete draft.</p>
+        <div class="mermaid-wrapper"><div class="mermaid">
+flowchart TD
+    I1["Run Full Cross-Reference <br/> Check  -  all numerical refs <br/> consistent across narrative, <br/> tables, and footnotes"]:::hybrid
+
+    I1 --> I2{"All $ amounts, dates, <br/> percentages, and party <br/> names consistent <br/> throughout OS?"}:::gate
+
+    I2 -- "No" --> I3["Flag and correct <br/> inconsistencies"]:::auto
+    I3 --> I1
+
+    I2 -- "Yes" --> I4["Verify all footnotes <br/> updated for current <br/> issuance context"]:::auto
+
+    I4 --> I5["Compare Prior vs New OS <br/> side-by-side  -  confirm only <br/> intended changes made"]:::hybrid
+
+    I5 --> I6{"Redline review <br/> clean?"}:::gate
+
+    I6 -- "No" --> I7["Address unintended <br/> changes or omissions"]:::hybrid
+    I7 --> I5
+
+    I6 -- "Yes" --> I8["QC Reviewer: Independent <br/> review of complete <br/> draft OS"]:::human
+
+    classDef auto fill:#4da36c,stroke:#3a7d52,color:#fff,stroke-width:2px
+    classDef hybrid fill:#c6964f,stroke:#9b7640,color:#fff,stroke-width:2px
+    classDef human fill:#b56565,stroke:#8f4f4f,color:#fff,stroke-width:2px
+    classDef gate fill:#8a959f,stroke:#6f7b8c,color:#fff,stroke-width:2px
+        </div></div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         PHASE 10: APPROVAL AND FINALIZATION
+         7 steps + 1 gate  ·  2 auto, 1 hybrid, 4 human
+         ═══════════════════════════════════════════════════════════ -->
+    <div class="section-card" id="sec-p10">
+      <div class="section-header" onclick="toggleSection(this)">
+        <svg class="chevron" viewBox="0 0 20 20" fill="currentColor"><path d="M7.293 4.293a1 1 0 011.414 0L14.414 10l-5.707 5.707a1 1 0 01-1.414-1.414L11.586 10 7.293 5.707a1 1 0 010-1.414z"/></svg>
+        <span class="section-id">P10</span>
+        <span class="section-title">Approval and Finalization</span>
+        <div class="section-meta">
+          <span class="meta-tag">7 steps</span>
+          <span class="meta-tag">1 gate</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="section-description">Multi-party approval cycle: Deal Team Lead sign-off, Legal Counsel disclosure review, Municipal Advisor financial table review. Upon approval, final pagination, TOC update, PDF generation, and distribution to market via EMMA filing.</p>
+        <div class="mermaid-wrapper"><div class="mermaid">
+flowchart TD
+    J1["Deal Team Lead: <br/> Review and Sign Off <br/> on Draft OS"]:::human
+
+    J1 --> J2["Legal Counsel: <br/> Review Disclosure Sections, <br/> Risk Factors, Tax Matters"]:::human
+
+    J2 --> J3["Municipal Advisor: <br/> Review Financial Tables <br/> and Debt Service"]:::human
+
+    J3 --> J4{"All reviewers <br/> approved?"}:::gate
+
+    J4 -- "No" --> J5["Incorporate reviewer <br/> comments and re-circulate"]:::hybrid
+    J5 --> J1
+
+    J4 -- "Yes" --> J6["Finalize OS Document <br/> - Final Pagination <br/> - Update S1.5 TOC <br/> - Format and Style Check"]:::auto
+
+    J6 --> J7["Generate PDF of <br/> Final Official Statement"]:::auto
+
+    J7 --> J8["Deal Team Lead: <br/> Distribute Preliminary OS <br/> to Market / EMMA Filing"]:::human
+
+    J8 --> J9([" OS Generation <br/> Complete"]):::complete
+
+    classDef auto fill:#4da36c,stroke:#3a7d52,color:#fff,stroke-width:2px
+    classDef hybrid fill:#c6964f,stroke:#9b7640,color:#fff,stroke-width:2px
+    classDef human fill:#b56565,stroke:#8f4f4f,color:#fff,stroke-width:2px
+    classDef gate fill:#8a959f,stroke:#6f7b8c,color:#fff,stroke-width:2px
+    classDef complete fill:#2d8a52,stroke:#1E6840,color:#fff,stroke-width:3px
+        </div></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  var DIAGRAM_MODE_KEY = 'muniBondDiagramMode';
+
+  var baseConfig = {
+    startOnLoad: false,
+    theme: 'dark',
+    themeVariables: {
+      darkMode: true,
+      background: '#141210',
+      primaryColor: '#8a7d6a',
+      primaryTextColor: '#fff',
+      primaryBorderColor: '#4a4439',
+      lineColor: '#7a7264',
+      fontSize: '14px',
+      fontFamily: 'DM Sans, sans-serif'
+    },
+    flowchart: {
+      useMaxWidth: false,
+      htmlLabels: true,
+      curve: 'basis',
+      padding: 20,
+      nodeSpacing: 40,
+      rankSpacing: 50
+    },
+    securityLevel: 'loose'
+  };
+
+  mermaid.initialize(baseConfig);
+
+  function getDiagramMode() {
+    try { return localStorage.getItem(DIAGRAM_MODE_KEY) || 'fit'; } catch (e) { return 'fit'; }
+  }
+
+  function centerReadableWrapper(wrapper) {
+    if (!wrapper || wrapper.offsetParent === null) return;
+    wrapper.scrollTop = 0;
+    var targetLeft = Math.max(0, (wrapper.scrollWidth - wrapper.clientWidth) / 2);
+    wrapper.scrollLeft = targetLeft;
+  }
+
+  function centerReadableDiagrams(scope) {
+    if (document.body.getAttribute('data-diagram-mode') !== 'readable') return;
+    var root = scope || document;
+    if (root.matches && root.matches('.mermaid-wrapper')) { centerReadableWrapper(root); return; }
+    root.querySelectorAll('.mermaid-wrapper').forEach(centerReadableWrapper);
+  }
+
+  function applyDiagramMode(mode) {
+    var safeMode = mode === 'readable' ? 'readable' : 'fit';
+    document.body.setAttribute('data-diagram-mode', safeMode);
+    document.querySelectorAll('[data-diagram-mode-btn]').forEach(function(btn) {
+      var active = btn.dataset.diagramModeBtn === safeMode;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    try { localStorage.setItem(DIAGRAM_MODE_KEY, safeMode); } catch (e) {}
+    if (safeMode === 'readable') {
+      requestAnimationFrame(function() { centerReadableDiagrams(document); });
+      setTimeout(function() { centerReadableDiagrams(document); }, 120);
+    }
+  }
+
+  function isRenderableMermaid(el) {
+    if (!el || el.getAttribute('data-processed')) return false;
+    if (el.closest('.section-body') && el.closest('.section-body').offsetParent === null) return false;
+    return el.offsetParent !== null;
+  }
+
+  function renderMermaid(container) {
+    var candidates = Array.from(container.querySelectorAll('.mermaid:not([data-processed])'));
+    var unrendered = candidates.filter(isRenderableMermaid);
+    if (unrendered.length === 0) return;
+    unrendered.forEach(function(el) {
+      try {
+        el.setAttribute('data-processed', 'true');
+        var id = 'mermaid-' + Math.random().toString(36).substr(2, 9);
+        var code = (el.textContent || '').trim();
+        if (!code) { el.innerHTML = '<div style="color:#8B95A5;padding:16px;">Diagram source is empty.</div>'; return; }
+        el.textContent = '';
+        mermaid.render(id, code).then(function(result) {
+          el.innerHTML = result.svg;
+          var wrapper = el.closest('.mermaid-wrapper');
+          centerReadableDiagrams(wrapper || el.parentElement || document);
+          if (wrapper) setTimeout(function() { centerReadableDiagrams(wrapper); }, 80);
+        }).catch(function(err) {
+          el.innerHTML = '<div style="color:#b56565;padding:16px;">Render error: ' + err.message + '</div>';
+          console.error('Mermaid render error:', err);
+        });
+      } catch(e) { console.error('Mermaid init error:', e); }
+    });
+  }
+
+  function toggleSection(header) {
+    var card = header.closest('.section-card');
+    var wasOpen = card.classList.contains('open');
+    card.classList.toggle('open');
+    if (!wasOpen) renderMermaid(card);
+  }
+
+  // Sidebar navigation
+  document.querySelectorAll('.sidebar-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      var targetId = this.dataset.target;
+      var targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        if (!targetEl.classList.contains('open')) {
+          targetEl.classList.add('open');
+          renderMermaid(targetEl);
+        }
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.querySelectorAll('.sidebar-item').forEach(function(i) { i.classList.remove('active'); });
+        this.classList.add('active');
+      }
+    });
+  });
+
+  // Diagram mode toggle
+  document.querySelectorAll('[data-diagram-mode-btn]').forEach(function(btn) {
+    btn.addEventListener('click', function() { applyDiagramMode(this.dataset.diagramModeBtn); });
+  });
+
+  applyDiagramMode(getDiagramMode());
+</script>
+
+</body>
+</html>
